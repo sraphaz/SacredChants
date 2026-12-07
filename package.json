@@ -44,7 +44,7 @@
   "dependencies": {
     "@astrojs/mdx": "^7.0.8",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.4.13",
+    "astro": "^7.4.14",
     "jose": "^6.2.18",
     "octokit": "^5.0.7",
     "tailwindcss": "^4.3.4",
