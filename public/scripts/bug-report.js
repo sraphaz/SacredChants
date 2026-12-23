@@ -403,10 +403,10 @@
 
   function environmentText() {
     var lines = [
-      'Page: ' + window.location.href,
+      'Page: ' + window.location.href.slice(0, 500),
       'Locale: ' + uiLocale(),
       'Viewport: ' + Math.round(window.innerWidth) + '×' + Math.round(window.innerHeight),
-      'User-Agent: ' + (navigator.userAgent || '—'),
+      'User-Agent: ' + (navigator.userAgent || '—').slice(0, 300),
     ];
     if (selection) {
       lines.push(
@@ -511,14 +511,15 @@
     if (issue.shortened) messages.push(t('textShortened'));
 
     // Copy before opening: the clipboard needs this page to be focused.
-    var imageReady = !imageDataUrl
+    var image = imageDataUrl;
+    var imageReady = !image
       ? Promise.resolve()
-      : copyImage(imageDataUrl).then(
+      : copyImage(image).then(
           function () {
             messages.push(t('imageCopied'));
           },
           function () {
-            downloadImage(imageDataUrl);
+            downloadImage(image);
             messages.push(t('imageDownloaded'));
           }
         );

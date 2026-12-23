@@ -46,8 +46,9 @@ test('editor de sincronia copia os tempos e abre o formulário de ajuste', async
     (window as unknown as { SacredChantsSyncEditor: { nudge: (d: number) => void } }).SacredChantsSyncEditor.nudge(0.5)
   );
   const popupPromise = context.waitForEvent('page');
-  await page.locator('#chant-sync-editor-pad').focus();
-  await send.dispatchEvent('click');
+  await page.locator('#chant-sync-editor').hover();
+  await page.locator('#chant-sync-rail-menu-btn').click();
+  await send.click();
   const popup = await popupPromise;
   await popup.waitForURL(/github\.com/);
   const url = new URL(popup.url());
@@ -55,7 +56,10 @@ test('editor de sincronia copia os tempos e abre o formulário de ajuste', async
   expect(url.searchParams.get('slug')).toBe('hanuman-chalisa');
   await page.bringToFront();
   await expect(page.locator('#chant-sync-issue-link')).toHaveAttribute('href', url.href);
-  await expect(page.locator('#chant-sync-issue-link')).toHaveCSS('pointer-events', 'auto');
+  const reopened = context.waitForEvent('page');
+  await page.locator('#chant-sync-issue-link').click();
+  await reopened;
+  await page.bringToFront();
   const exported = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
   expect(exported.slug).toBe('hanuman-chalisa');
   expect(exported.diffs.length).toBeGreaterThan(0);

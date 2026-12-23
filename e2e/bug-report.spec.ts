@@ -191,7 +191,7 @@ test.describe('Visual bug reporter', () => {
 
   test('descrição longa é encurtada para caber no endereço, com aviso', async ({ page, context }) => {
     await stubGitHub(context);
-    await page.goto('/?lang=hi');
+    await page.goto('/?lang=hi#' + 'x'.repeat(8000));
     await page.locator('#sc-bug-report-open').click();
     const long = 'पाठ '.repeat(1500);
     await page.locator('#sc-bug-report-title').fill('Long');

@@ -491,6 +491,9 @@
               link.textContent = labels.openLink || 'Open on GitHub';
               statusEl.append(' ', link);
             }
+            // The open menu would cover the link; focus keeps the dial revealed.
+            setMenuOpen(false);
+            if (pad) pad.focus();
             window.open(url, '_blank', 'noopener');
           });
       });
