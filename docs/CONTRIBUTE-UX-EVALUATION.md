@@ -1,5 +1,7 @@
 # Avaliação UX/UI — Fluxo de contribuição
 
+> **Histórico (dez/2026):** o formulário no site e a API na Vercel foram removidos. As contribuições passam agora pelos formulários de issue do GitHub (`.github/ISSUE_TEMPLATE/`).
+
 Avaliação do fluxo de contribuição (formulário, rascunhos, dashboard) com foco em clareza, hierarquia visual e alinhamento a padrões de mercado, mantendo a leveza dos elementos.
 
 ---

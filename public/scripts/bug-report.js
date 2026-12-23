@@ -1,24 +1,14 @@
 /**
- * Visual bug reporter: fill the form first; GitHub login only when sending.
- * Draft survives OAuth via sessionStorage + ?report=1 returnTo.
+ * Visual bug reporter: the report is written here and finished in the GitHub
+ * issue form, which opens pre-filled. No server is involved; since a URL cannot
+ * carry an image, the screenshot goes to the clipboard (or to a download).
  */
 (function () {
-  var DRAFT_KEY = 'sc-bug-report-draft';
-  var cfg = window.__SC_BUG_REPORT__ || { apiOrigin: '', basePath: '/' };
-  /** Empty = same-origin. On pure Astro (:4321) with no PUBLIC_CONTRIBUTE_API_ORIGIN, use local vercel. */
-  var apiBase = (function resolveApiBase() {
-    var configured = (cfg.apiOrigin || '').replace(/\/$/, '');
-    if (configured) return configured;
-    try {
-      var port = String(window.location.port || '');
-      if (port === '4321' || port === '4322') return 'http://localhost:3000';
-    } catch (e) {}
-    return '';
-  })();
+  var cfg = window.__SC_BUG_REPORT__ || { issueUrl: '', basePath: '/' };
+  /** GitHub rejects longer addresses, and non-Latin text grows a lot when encoded. */
+  var MAX_ISSUE_URL = 7500;
   var openBtn = document.getElementById('sc-bug-report-open');
   var dialog = document.getElementById('sc-bug-report-dialog');
-  var authBox = document.getElementById('sc-bug-report-auth');
-  var signIn = document.getElementById('sc-bug-report-signin');
   var titleInput = document.getElementById('sc-bug-report-title');
   var descInput = document.getElementById('sc-bug-report-description');
   var selectBtn = document.getElementById('sc-bug-report-select');
@@ -45,14 +35,11 @@
     labels = {};
   }
 
-  var imageBase64 = null;
-  var imageMime = null;
   var imageDataUrl = null;
   var selection = null;
   var cropState = null;
   var pickingFile = false;
   var suppressCloseReset = false;
-  var pendingAutoSubmit = false;
   var blockSubmitUntil = 0;
   var draft = { title: '', description: '' };
 
@@ -66,10 +53,6 @@
     var loc = uiLocale();
     var pack = labels[loc] || labels.en || {};
     return pack[key] || (labels.en && labels.en[key]) || key;
-  }
-
-  function apiUrl(path) {
-    return (apiBase || '') + path;
   }
 
   function setStatus(msg, isError) {
@@ -103,8 +86,6 @@
   }
 
   function clearImage() {
-    imageBase64 = null;
-    imageMime = null;
     imageDataUrl = null;
     selection = null;
     if (fileInput) fileInput.value = '';
@@ -116,88 +97,6 @@
     clearImage();
     applyDraftToInputs();
     setStatus('');
-    if (authBox) authBox.hidden = true;
-    pendingAutoSubmit = false;
-  }
-
-  function saveDraftToStorage(opts) {
-    syncDraftFromInputs();
-    var payload = {
-      title: draft.title,
-      description: draft.description,
-      imageBase64: imageBase64,
-      imageMime: imageMime,
-      imageDataUrl: imageDataUrl,
-      selection: selection,
-      autoSubmit: !!(opts && opts.autoSubmit),
-    };
-    try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
-      return true;
-    } catch (e) {
-      // Quota: drop image and retry text-only
-      try {
-        payload.imageBase64 = null;
-        payload.imageMime = null;
-        payload.imageDataUrl = null;
-        sessionStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
-        return true;
-      } catch (e2) {
-        return false;
-      }
-    }
-  }
-
-  function loadDraftFromStorage() {
-    try {
-      var raw = sessionStorage.getItem(DRAFT_KEY);
-      if (!raw) return null;
-      sessionStorage.removeItem(DRAFT_KEY);
-      return JSON.parse(raw);
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function applyStoredDraft(stored) {
-    if (!stored || typeof stored !== 'object') return;
-    draft.title = typeof stored.title === 'string' ? stored.title : '';
-    draft.description = typeof stored.description === 'string' ? stored.description : '';
-    applyDraftToInputs();
-    if (stored.imageBase64 && stored.imageMime) {
-      imageBase64 = stored.imageBase64;
-      imageMime = stored.imageMime;
-      imageDataUrl = stored.imageDataUrl || null;
-      selection = stored.selection || null;
-      if (imageDataUrl) setPreview(imageDataUrl, t('previewAlt'));
-    }
-    pendingAutoSubmit = !!stored.autoSubmit;
-  }
-
-  function returnToPath() {
-    var url = new URL(window.location.href);
-    url.searchParams.set('report', '1');
-    return url.pathname + url.search + url.hash;
-  }
-
-  function authUrl() {
-    return (
-      apiUrl('/api/auth/github') +
-      '?returnTo=' +
-      encodeURIComponent(returnToPath()) +
-      '&returnOrigin=' +
-      encodeURIComponent(window.location.origin)
-    );
-  }
-
-  function showLoginPrompt() {
-    if (authBox) authBox.hidden = false;
-    if (signIn) signIn.href = authUrl();
-    setStatus(t('needLogin'), true);
-  }
-
-  function hideLoginPrompt() {
-    if (authBox) authBox.hidden = true;
   }
 
   function blockAccidentalSubmit(ms) {
@@ -220,12 +119,6 @@
     return pickingFile || Date.now() < blockSubmitUntil;
   }
 
-  function goToGitHubLogin() {
-    if (isSubmitBlocked()) return;
-    saveDraftToStorage({ autoSubmit: true });
-    window.location.href = authUrl();
-  }
-
   function ensureDialogOpen() {
     if (dialog.open) return;
     suppressCloseReset = true;
@@ -244,7 +137,6 @@
     else applyDraftToInputs();
     if (imageDataUrl) setPreview(imageDataUrl, t('previewAlt'));
     else if (fresh) setPreview(null);
-    hideLoginPrompt();
     setStatus('');
     ensureDialogOpen();
   }
@@ -261,9 +153,6 @@
     else dialog.removeAttribute('open');
     endCrop();
     if (discard) {
-      try {
-        sessionStorage.removeItem(DRAFT_KEY);
-      } catch (e) {}
       resetReport();
     }
     setTimeout(function () {
@@ -377,7 +266,6 @@
   function startCrop() {
     if (!cropOverlay || !cropBox) return;
     syncDraftFromInputs();
-    saveDraftToStorage({ autoSubmit: false });
     suppressCloseReset = true;
     blockAccidentalSubmit(800);
     if (typeof dialog.close === 'function') dialog.close();
@@ -426,7 +314,6 @@
     }
     applyDraftToInputs();
     if (imageDataUrl) setPreview(imageDataUrl, t('previewAlt'));
-    hideLoginPrompt();
     setTimeout(function () {
       suppressCloseReset = false;
     }, 50);
@@ -444,7 +331,7 @@
       setStatus('');
       return;
     }
-    setStatus(t('capturing') || t('submitting'));
+    setStatus(t('capturing'));
     // Prevent dialog close/cancel from wiping the draft while capture is async.
     blockAccidentalSubmit(2500);
     loadCaptureLib()
@@ -481,32 +368,22 @@
       })
       .then(function (out) {
         var dataUrl = out.toDataURL('image/png');
-        var comma = dataUrl.indexOf(',');
-        imageMime = 'image/png';
-        imageBase64 = comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl;
         imageDataUrl = dataUrl;
         selection = { x: x, y: y, width: w, height: h };
-        saveDraftToStorage({ autoSubmit: false });
         resumeAfterCapture();
         setStatus('');
       })
       .catch(function () {
         resumeAfterCapture();
-        setStatus(t('errorGeneric'), true);
+        setStatus(t('errorImage'), true);
       });
   }
 
-  function fileToBase64(file) {
+  function fileToDataUrl(file) {
     return new Promise(function (resolve, reject) {
       var reader = new FileReader();
       reader.onload = function () {
-        var result = String(reader.result || '');
-        var comma = result.indexOf(',');
-        resolve({
-          mime: file.type || 'image/png',
-          base64: comma >= 0 ? result.slice(comma + 1) : result,
-          dataUrl: result,
-        });
+        resolve(String(reader.result || ''));
       };
       reader.onerror = reject;
       reader.readAsDataURL(file);
@@ -524,122 +401,133 @@
     blockAccidentalSubmit(900);
   }
 
+  function environmentText() {
+    var lines = [
+      'Page: ' + window.location.href.slice(0, 500),
+      'Locale: ' + uiLocale(),
+      'Viewport: ' + Math.round(window.innerWidth) + '×' + Math.round(window.innerHeight),
+      'User-Agent: ' + (navigator.userAgent || '—').slice(0, 300),
+    ];
+    if (selection) {
+      lines.push(
+        'Selected region (CSS px): x=' + Math.round(selection.x) +
+          ', y=' + Math.round(selection.y) +
+          ', w=' + Math.round(selection.width) +
+          ', h=' + Math.round(selection.height)
+      );
+    }
+    return lines.join('\n');
+  }
+
+  /** Pre-filled GitHub form address; the description is shortened if it does not fit. */
+  function buildIssueUrl() {
+    var title = draft.title.trim();
+    // Array.from keeps surrogate pairs whole, so encodeURIComponent never throws.
+    var chars = Array.from(draft.description.trim());
+    function build(count) {
+      var text = chars.slice(0, count).join('');
+      if (count < chars.length) text += ' […]';
+      return (
+        cfg.issueUrl +
+        '&title=' + encodeURIComponent('[Bug] ' + title) +
+        '&environment=' + encodeURIComponent(environmentText()) +
+        '&description=' + encodeURIComponent(text)
+      );
+    }
+    var url = build(chars.length);
+    if (url.length <= MAX_ISSUE_URL) return { url: url, shortened: false };
+    var low = 0;
+    var high = chars.length - 1;
+    while (low < high) {
+      var mid = Math.ceil((low + high) / 2);
+      if (build(mid).length <= MAX_ISSUE_URL) low = mid;
+      else high = mid - 1;
+    }
+    return { url: build(low), shortened: true };
+  }
+
+  /** The clipboard only takes PNG, so uploads in other formats are redrawn. */
+  function imageAsPngBlob(dataUrl) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () {
+        var canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        canvas.getContext('2d').drawImage(img, 0, 0);
+        canvas.toBlob(function (blob) {
+          if (blob) resolve(blob);
+          else reject(new Error('png conversion failed'));
+        }, 'image/png');
+      };
+      img.onerror = reject;
+      img.src = dataUrl;
+    });
+  }
+
+  function copyImage(dataUrl) {
+    try {
+      return navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': imageAsPngBlob(dataUrl) }),
+      ]);
+    } catch (e) {
+      return Promise.reject(e);
+    }
+  }
+
+  function downloadImage(dataUrl) {
+    var ext = (/^data:image\/(\w+)/.exec(dataUrl) || [])[1] || 'png';
+    var a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = 'sacred-chants-report.' + ext;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  /** The link stays visible in case the browser blocks the new tab. */
+  function showOpened(url, messages) {
+    setStatus(messages.join(' ') + ' ');
+    if (!statusEl) return;
+    var a = document.createElement('a');
+    a.id = 'sc-bug-report-issue-link';
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = t('openLink');
+    statusEl.appendChild(a);
+  }
+
   function submitReport() {
     if (isSubmitBlocked()) return;
     syncDraftFromInputs();
-    var title = draft.title.trim();
-    var description = draft.description.trim();
-    if (!title) {
+    if (!draft.title.trim()) {
       setStatus(t('titleField'), true);
       if (titleInput) titleInput.focus();
       return;
     }
-    if (submitBtn) submitBtn.disabled = true;
-    setStatus(t('submitting'));
-    hideLoginPrompt();
+    var issue = buildIssueUrl();
+    var messages = [t('opened')];
+    if (issue.shortened) messages.push(t('textShortened'));
 
-    var payload = {
-      title: title,
-      description: description,
-      pageUrl: window.location.href.replace(/([?&])report=1(&|$)/, '$1').replace(/[?&]$/, ''),
-      locale: uiLocale(),
-      userAgent: navigator.userAgent || '',
-      viewport:
-        Math.round(window.innerWidth) + '×' + Math.round(window.innerHeight),
-    };
-    if (imageBase64 && imageMime) {
-      payload.imageBase64 = imageBase64;
-      payload.imageMime = imageMime;
-    }
-    if (selection) payload.selection = selection;
-
-    fetch(apiUrl('/api/contribute/report'), {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(payload),
-    })
-      .then(function (res) {
-        return res
-          .json()
-          .catch(function () {
-            return {};
-          })
-          .then(function (data) {
-            return { res: res, data: data };
-          });
-      })
-      .then(function (out) {
-        if (submitBtn) submitBtn.disabled = false;
-        if (out.res.status === 401) {
-          showLoginPrompt();
-          return;
-        }
-        if (out.res.status === 404 || out.res.status === 0) {
-          setStatus(t('errorNoApi') || t('errorGeneric'), true);
-          return;
-        }
-        if (!out.res.ok) {
-          var detail =
-            (out.data && (out.data.details || out.data.error || out.data.hint)) ||
-            t('errorGeneric');
-          setStatus(detail, true);
-          return;
-        }
-        var url = out.data && out.data.issueUrl;
-        try {
-          sessionStorage.removeItem(DRAFT_KEY);
-        } catch (e) {}
-        resetReport();
-        applyDraftToInputs();
-        setStatus(t('success') + (url ? ' — ' + t('successLink') : ''));
-        if (url && statusEl) {
-          statusEl.innerHTML = '';
-          var span = document.createElement('span');
-          span.textContent = t('success') + ' ';
-          var a = document.createElement('a');
-          a.href = url;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          a.textContent = t('successLink');
-          statusEl.appendChild(span);
-          statusEl.appendChild(a);
-        }
-      })
-      .catch(function () {
-        if (submitBtn) submitBtn.disabled = false;
-        setStatus(t('errorNoApi') || t('errorGeneric'), true);
-      });
-  }
-
-  function cleanReportQuery() {
-    try {
-      var url = new URL(window.location.href);
-      if (!url.searchParams.has('report')) return;
-      url.searchParams.delete('report');
-      var next = url.pathname + url.search + url.hash;
-      window.history.replaceState({}, '', next);
-    } catch (e) {}
-  }
-
-  function resumeAfterOAuth() {
-    var params;
-    try {
-      params = new URLSearchParams(window.location.search);
-    } catch (e) {
-      return;
-    }
-    if (params.get('report') !== '1') return;
-    var stored = loadDraftFromStorage();
-    cleanReportQuery();
-    if (stored) applyStoredDraft(stored);
-    openDialog({ fresh: false });
-    if (pendingAutoSubmit) {
-      pendingAutoSubmit = false;
-      setTimeout(function () {
-        submitReport();
-      }, 50);
-    }
+    // Copy before opening: the clipboard needs this page to be focused.
+    var image = imageDataUrl;
+    var imageReady = !image
+      ? Promise.resolve()
+      : copyImage(image).then(
+          function () {
+            messages.push(t('imageCopied'));
+          },
+          function () {
+            downloadImage(image);
+            messages.push(t('imageDownloaded'));
+          }
+        );
+    blockAccidentalSubmit(1500);
+    imageReady.then(function () {
+      showOpened(issue.url, messages);
+      window.open(issue.url, '_blank', 'noopener');
+    });
   }
 
   openBtn.addEventListener('click', function (ev) {
@@ -686,13 +574,6 @@
     syncDraftFromInputs();
   });
 
-  if (signIn) {
-    signIn.addEventListener('click', function (ev) {
-      ev.preventDefault();
-      goToGitHubLogin();
-    });
-  }
-
   if (selectBtn) {
     selectBtn.addEventListener('click', function (ev) {
       ev.preventDefault();
@@ -721,16 +602,13 @@
       }
       if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
         resumeAfterCapture();
-        setStatus(t('errorGeneric'), true);
+        setStatus(t('errorImage'), true);
         return;
       }
       setStatus(t('capturing') || '');
-      fileToBase64(file).then(function (parsed) {
-        imageBase64 = parsed.base64;
-        imageMime = parsed.mime;
-        imageDataUrl = parsed.dataUrl;
+      fileToDataUrl(file).then(function (dataUrl) {
+        imageDataUrl = dataUrl;
         selection = null;
-        saveDraftToStorage({ autoSubmit: false });
         resumeAfterCapture();
         setStatus('');
       });
@@ -800,5 +678,4 @@
     }
   });
 
-  resumeAfterOAuth();
 })();

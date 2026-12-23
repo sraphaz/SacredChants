@@ -18,12 +18,7 @@
     ]
   },
   "scripts": {
-    "deploy:vercel": "vercel --prod",
-    "vercel:link": "vercel link",
-    "vercel:env": "node scripts/push-vercel-env.mjs",
-    "vercel:domain": "vercel domains add app.sacredchants.org",
     "dev": "node scripts/generate-locale-url-data.mjs && astro dev",
-    "dev:vercel": "vercel dev",
     "dev:fresh": "node -e \"require('fs').rmSync('node_modules/.vite', { recursive: true, force: true })\" && astro dev",
     "icons:generate": "node scripts/generate-app-icons.mjs",
     "build": "node scripts/generate-locale-url-data.mjs && node scripts/generate-app-icons.mjs && astro build",
@@ -45,8 +40,6 @@
     "@astrojs/mdx": "^7.0.8",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.2",
-    "jose": "^6.3.1",
-    "octokit": "^5.0.7",
     "tailwindcss": "^4.3.4",
     "zod": "^4.6.7"
   },
@@ -56,13 +49,11 @@
     "@semantic-release/github": "^13.0.0",
     "@semantic-release/release-notes-generator": "^15.0.1",
     "@types/node": "^26.6.12",
-    "@vercel/node": "^5.8.26",
     "cross-env": "^10.1.0",
     "semantic-release": "^26.0.2",
     "serve": "^14.2.8",
     "sharp": "^0.35.6",
     "typescript": "7.1.2",
-    "vercel": "^56.4.1",
     "vitest": "^4.1.11"
   }
 }

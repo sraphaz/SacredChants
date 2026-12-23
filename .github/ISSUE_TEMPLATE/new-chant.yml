@@ -1,0 +1,67 @@
+name: New chant / Novo cântico
+description: Send a chant for the library, no code needed. Envie um cântico para a biblioteca, sem precisar de código.
+title: "[Chant] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping to preserve this heritage. Fill in what you know; write in any language.
+        Obrigado por ajudar a preservar este legado. Preencha o que souber, em qualquer idioma.
+  - type: input
+    id: chant_title
+    attributes:
+      label: Title / Título
+      placeholder: Hanuman Chalisa
+    validations:
+      required: true
+  - type: input
+    id: tradition
+    attributes:
+      label: Tradition / Tradição
+      placeholder: Hindu, Buddhist, Indigenous…
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Original language / Idioma original
+      placeholder: Sanskrit, Sânscrito…
+    validations:
+      required: true
+  - type: textarea
+    id: about
+    attributes:
+      label: Short description / Descrição curta
+      description: What it is about, when it is chanted. / Do que trata, quando é entoado.
+    validations:
+      required: true
+  - type: textarea
+    id: original
+    attributes:
+      label: Original text / Texto original
+      description: One line per sung line, with a blank line between verses. / Uma linha por verso cantado, com uma linha em branco entre estrofes.
+    validations:
+      required: true
+  - type: textarea
+    id: transliteration
+    attributes:
+      label: Transliteration / Transliteração
+      description: Only if the original uses another script. / Só se o original usa outra escrita.
+  - type: textarea
+    id: translation
+    attributes:
+      label: Translation / Tradução
+      description: Portuguese, English or both. / Português, inglês ou ambos.
+  - type: textarea
+    id: source
+    attributes:
+      label: Source and permission / Fonte e permissão
+      description: Where the text comes from, and whether it is traditional, public domain or used with permission. / De onde vem o texto, e se é tradicional, de domínio público ou usado com permissão.
+    validations:
+      required: true
+  - type: input
+    id: audio
+    attributes:
+      label: Recording and performer / Gravação e intérprete
+      description: Optional link. / Link opcional.
+      placeholder: https://…

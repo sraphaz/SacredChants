@@ -23,7 +23,7 @@ O repositório tem **Allow auto-merge** activo. O workflow
 Dependabot para:
 
 - updates **patch** e **minor**;
-- updates **major** só de tooling seguro (ex.: `vercel`, `semantic-release`, …).
+- updates **major** só de tooling seguro (ex.: `semantic-release`, …).
 
 O merge só acontece depois de `build`, `lint` e `e2e` passarem (branch protection).
 Majors de frameworks (ex.: Astro) ficam para revisão manual.

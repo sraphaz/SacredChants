@@ -1,5 +1,7 @@
 # Notas de implementação — Fluxo de contribuição (branch feat/contribution-no-code)
 
+> **Histórico (dez/2026):** o formulário no site e a API na Vercel foram removidos. As contribuições passam agora pelos formulários de issue do GitHub (`.github/ISSUE_TEMPLATE/`).
+
 Implementação inicial do plano em `CONTRIBUTION-FEATURE-EVALUATION-AND-PLAN.md`.
 
 ## O que foi implementado

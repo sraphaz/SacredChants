@@ -22,18 +22,6 @@
   display: none !important;
 }
 
-/*
- * Contribute form live preview (form.astro renderReview) only outputs en/pt payload
- * fields with .locale-en / .locale-pt. Re-show them inside the preview box so Hindi UI
- * users still see descriptions and verse translations before submit.
- */
-[data-locale="hi"] .contribute-review-preview :where(.locale-en, .locale-pt, .locale-es, .locale-it) {
-  display: block !important;
-}
-[data-locale="ar"] .contribute-review-preview :where(.locale-en, .locale-pt, .locale-es, .locale-it) {
-  display: block !important;
-}
-
 /* Devanagari readability when UI is Hindi */
 html[data-locale='hi'] {
   font-family: var(--sc-font-body), 'Noto Sans Devanagari', Mangal, 'Nirmala UI', sans-serif;
@@ -1495,6 +1483,11 @@ body.sc-drawer-open {
   white-space: normal;
   pointer-events: none;
 }
+.chant-sync-rail__status a {
+  color: var(--sc-text);
+  text-decoration: underline;
+  pointer-events: auto;
+}
 .chant-sync-rail__status[data-error='true'] {
   color: #9a3412;
 }
@@ -1605,21 +1598,6 @@ body.sc-bug-report-cropping .sc-bug-report-fab {
 .sc-bug-report-panel__close:hover {
   color: var(--sc-text);
 }
-.sc-bug-report-auth {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--sc-text) 16%, transparent);
-  border-radius: 0.35rem;
-  background: color-mix(in srgb, var(--sc-bg) 92%, var(--sc-text));
-}
-.sc-bug-report-auth__text {
-  margin: 0;
-  font-size: 0.9rem;
-  color: var(--sc-text-muted);
-}
-.sc-bug-report-auth__btn,
 .sc-bug-report-primary {
   display: inline-flex;
   align-items: center;
@@ -1633,7 +1611,6 @@ body.sc-bug-report-cropping .sc-bug-report-fab {
   text-decoration: none;
   cursor: pointer;
 }
-.sc-bug-report-auth__btn:hover,
 .sc-bug-report-primary:hover {
   opacity: 0.92;
 }

@@ -13,28 +13,25 @@ interface SyncEditorLabels {
   copyJson: string;
   downloadJson: string;
   reset: string;
-  openPr: string;
+  send: string;
+  sendCopied: string;
+  sendDownloaded: string;
+  openLink: string;
   copied: string;
   copyFailed: string;
   downloaded: string;
   resetDone: string;
   nudged: string;
   noChanges: string;
-  prSubmitting: string;
-  prOk: string;
-  prFailed: string;
-  prAuth: string;
-  prUnavailable: string;
   hotkeys: string;
 }
 
 interface Props {
   slug: string;
   labelsByLocale: Record<Locale, SyncEditorLabels>;
-  apiOrigin?: string;
 }
 
-const { slug, labelsByLocale, apiOrigin = '' } = Astro.props;
+const { slug, labelsByLocale } = Astro.props;
 const locales = [...SUPPORTED_LOCALES] as Locale[];
 const en = labelsByLocale.en;
 ---
@@ -44,7 +41,6 @@ const en = labelsByLocale.en;
   class="chant-sync-rail"
   hidden
   data-slug={slug}
-  data-api-origin={apiOrigin}
   aria-label={en.editSync}
 >
   <!-- Idle: hairline on the right edge -->
@@ -101,9 +97,9 @@ const en = labelsByLocale.en;
             <span class={`locale-${loc}`}>{labelsByLocale[loc].reset}</span>
           ))}
         </button>
-        <button type="button" role="menuitem" id="chant-sync-export-pr" class="chant-sync-rail__menu-item">
+        <button type="button" role="menuitem" id="chant-sync-export-send" class="chant-sync-rail__menu-item">
           {locales.map((loc) => (
-            <span class={`locale-${loc}`}>{labelsByLocale[loc].openPr}</span>
+            <span class={`locale-${loc}`}>{labelsByLocale[loc].send}</span>
           ))}
         </button>
       </div>

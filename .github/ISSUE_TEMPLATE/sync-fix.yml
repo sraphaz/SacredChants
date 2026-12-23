@@ -1,0 +1,18 @@
+name: Lyric sync fix / Ajuste de sincronia
+description: Timings adjusted in the site's sync editor. Tempos ajustados no editor de sincronia do site.
+title: "[Sync] "
+body:
+  - type: input
+    id: slug
+    attributes:
+      label: Chant / Cântico
+      placeholder: hanuman-chalisa
+    validations:
+      required: true
+  - type: textarea
+    id: timings
+    attributes:
+      label: Timings (JSON) / Tempos (JSON)
+      description: Paste the JSON copied from the editor, or drop the downloaded file. / Cole o JSON copiado do editor, ou arraste o arquivo baixado.
+    validations:
+      required: true

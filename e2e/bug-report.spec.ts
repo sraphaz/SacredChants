@@ -31,17 +31,14 @@ async function stubPageCapture(page: import('@playwright/test').Page) {
   });
 }
 
-test.describe('Visual bug reporter', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => {
-      try {
-        sessionStorage.removeItem('sc-bug-report-draft');
-      } catch {
-        /* ignore */
-      }
-    });
-  });
+/** The real GitHub is never contacted: the test only checks the address. */
+async function stubGitHub(context: import('@playwright/test').BrowserContext) {
+  await context.route('https://github.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<title>GitHub</title>' })
+  );
+}
 
+test.describe('Visual bug reporter', () => {
   test('abre o painel sem exigir login; formulário editável', async ({ page }) => {
     await page.goto('/?lang=pt');
     await page.locator('#sc-bug-report-open').click();
@@ -49,7 +46,6 @@ test.describe('Visual bug reporter', () => {
     await expect(dialog).toBeVisible();
     await expect(page.locator('#sc-bug-report-title')).toBeVisible();
     await expect(page.locator('#sc-bug-report-description')).toBeVisible();
-    await expect(page.locator('#sc-bug-report-auth')).toBeHidden();
     await page.locator('#sc-bug-report-title').fill('Botão quebrado');
     await page.locator('#sc-bug-report-description').fill('O FAB cobre o conteúdo');
     await expect(page.locator('#sc-bug-report-title')).toHaveValue('Botão quebrado');
@@ -63,26 +59,9 @@ test.describe('Visual bug reporter', () => {
     await expect(page.locator('#sc-bug-report-dialog')).toBeHidden();
   });
 
-  test('upload de imagem mostra preview e NÃO envia issue', async ({ page }) => {
-    let reportPosted = false;
-    await page.route('**/api/contribute/report', async (route) => {
-      reportPosted = true;
-      await route.fulfill({
-        status: 201,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          issueNumber: 1,
-          issueUrl: 'https://github.com/example/repo/issues/1',
-        }),
-      });
-    });
-    await page.route('**/api/me', async (route) => {
-      await route.fulfill({
-        status: 401,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: 'Not authenticated' }),
-      });
-    });
+  test('upload de imagem mostra preview e NÃO abre o GitHub', async ({ page }) => {
+    let githubOpened = false;
+    page.context().on('page', () => (githubOpened = true));
 
     await page.goto('/?lang=pt');
     await page.locator('#sc-bug-report-open').click();
@@ -93,30 +72,13 @@ test.describe('Visual bug reporter', () => {
     await expect(page.locator('#sc-bug-report-preview-wrap')).toBeVisible({ timeout: 10_000 });
     await expect(preview).toHaveAttribute('src', /data:image\//);
     await expect(page.locator('#sc-bug-report-title')).toHaveValue('Screenshot bug');
-    expect(reportPosted).toBe(false);
+    expect(githubOpened).toBe(false);
   });
 
-  test('seleção de região anexa preview e NÃO envia issue', async ({ page }) => {
-    let reportPosted = false;
+  test('seleção de região anexa preview e NÃO abre o GitHub', async ({ page }) => {
+    let githubOpened = false;
+    page.context().on('page', () => (githubOpened = true));
     await stubPageCapture(page);
-    await page.route('**/api/contribute/report', async (route) => {
-      reportPosted = true;
-      await route.fulfill({
-        status: 201,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          issueNumber: 1,
-          issueUrl: 'https://github.com/example/repo/issues/1',
-        }),
-      });
-    });
-    await page.route('**/api/me', async (route) => {
-      await route.fulfill({
-        status: 401,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: 'Not authenticated' }),
-      });
-    });
 
     await page.goto('/?lang=pt');
     await page.locator('#sc-bug-report-open').click();
@@ -146,7 +108,7 @@ test.describe('Visual bug reporter', () => {
     await expect(page.locator('#sc-bug-report-title')).toHaveValue('Região selecionada');
     await expect(page.locator('#sc-bug-report-description')).toHaveValue('Área do header');
     await expect(page.locator('#sc-bug-report-clear-image')).toBeVisible();
-    expect(reportPosted).toBe(false);
+    expect(githubOpened).toBe(false);
 
     const attached = await page.evaluate(() => {
       const img = document.getElementById('sc-bug-report-preview') as HTMLImageElement | null;
@@ -160,78 +122,85 @@ test.describe('Visual bug reporter', () => {
     expect(attached.payloadLen).toBeGreaterThan(80);
   });
 
-  test('enviar sem sessão mostra login e preserva rascunho; auth usa returnOrigin', async ({
-    page,
-  }) => {
-    await page.route('**/api/contribute/report', async (route) => {
-      await route.fulfill({
-        status: 401,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: 'Not authenticated' }),
-      });
-    });
-    await page.route('**/api/me', async (route) => {
-      await route.fulfill({
-        status: 401,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: 'Not authenticated' }),
-      });
-    });
-
+  test('enviar abre o formulário do GitHub já preenchido e mantém o rascunho', async ({ page, context }) => {
+    await stubGitHub(context);
     await page.goto('/?lang=pt');
     await page.locator('#sc-bug-report-open').click();
-    await page.locator('#sc-bug-report-title').fill('Precisa login');
-    await page.locator('#sc-bug-report-description').fill('Detalhe do problema');
+    await page.locator('#sc-bug-report-title').fill('Botão & quebrado');
+    await page.locator('#sc-bug-report-description').fill('Detalhe do problema\nsegunda linha');
+    const popupPromise = context.waitForEvent('page');
     await page.locator('#sc-bug-report-submit').click();
 
-    await expect(page.locator('#sc-bug-report-auth')).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('#sc-bug-report-title')).toHaveValue('Precisa login');
-    await expect(page.locator('#sc-bug-report-description')).toHaveValue('Detalhe do problema');
-
-    const signIn = page.locator('#sc-bug-report-signin');
-    await expect(signIn).toBeVisible();
-    const href = await signIn.getAttribute('href');
-    expect(href).toBeTruthy();
-    expect(href!).toMatch(/\/api\/auth\/github/);
-    expect(href!).toMatch(/returnTo=/);
-    expect(href!).toMatch(/returnOrigin=/);
-
-    const pageOrigin = new URL(page.url()).origin;
-    const authUrl = new URL(href!, page.url());
-    const returnTo = authUrl.searchParams.get('returnTo') || '';
-    const returnOrigin = authUrl.searchParams.get('returnOrigin') || '';
-    expect(returnTo).toMatch(/report=1/);
-    expect(returnTo).toMatch(/lang=pt/);
-    expect(returnTo.startsWith('/contribute')).toBe(false);
-    expect(returnOrigin).toBe(pageOrigin);
+    const popup = await popupPromise;
+    await popup.waitForURL(/github\.com/);
+    const url = new URL(popup.url());
+    expect(url.origin + url.pathname).toBe('https://github.com/sraphaz/SacredChants/issues/new');
+    expect(url.searchParams.get('template')).toBe('bug-report.yml');
+    expect(url.searchParams.get('title')).toBe('[Bug] Botão & quebrado');
+    expect(url.searchParams.get('description')).toBe('Detalhe do problema\nsegunda linha');
+    expect(url.searchParams.get('environment')).toMatch(/Page: http.*lang=pt[\s\S]*Locale: pt/);
+    await expect(page.locator('#sc-bug-report-title')).toHaveValue('Botão & quebrado');
+    await expect(page.locator('#sc-bug-report-issue-link')).toHaveAttribute('href', url.href);
   });
 
-  test('após ?report=1 restaura rascunho do sessionStorage', async ({ page }) => {
-    const tinyPng =
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
-    await page.addInitScript(
-      ({ title, b64 }) => {
-        sessionStorage.setItem(
-          'sc-bug-report-draft',
-          JSON.stringify({
-            title,
-            description: 'restored body',
-            imageBase64: b64,
-            imageMime: 'image/png',
-            imageDataUrl: 'data:image/png;base64,' + b64,
-            selection: null,
-            autoSubmit: false,
-          })
-        );
-      },
-      { title: 'Rascunho restaurado', b64: tinyPng }
-    );
+  test('clique duplo no envio abre uma só aba', async ({ page, context }) => {
+    await stubGitHub(context);
+    await page.goto('/?lang=en');
+    await page.locator('#sc-bug-report-open').click();
+    await page.locator('#sc-bug-report-title').fill('Twice');
+    await page.locator('#sc-bug-report-submit').dblclick();
+    await expect(page.locator('#sc-bug-report-issue-link')).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(context.pages()).toHaveLength(2);
+  });
 
-    await page.goto('/?lang=pt&report=1');
-    await expect(page.locator('#sc-bug-report-dialog')).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('#sc-bug-report-title')).toHaveValue('Rascunho restaurado');
-    await expect(page.locator('#sc-bug-report-description')).toHaveValue('restored body');
+  test('imagem é copiada para colar no GitHub', async ({ page, context }) => {
+    await stubGitHub(context);
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/?lang=en');
+    await page.locator('#sc-bug-report-open').click();
+    await page.locator('#sc-bug-report-title').fill('With image');
+    await page.locator('#sc-bug-report-file').setInputFiles(fixturePng);
     await expect(page.locator('#sc-bug-report-preview-wrap')).toBeVisible();
-    await expect(page.locator('#sc-bug-report-preview')).toHaveAttribute('src', /data:image\/png/);
+    await expect(page.locator('#sc-bug-report-submit')).toBeEnabled();
+    await page.locator('#sc-bug-report-submit').click();
+    await expect(page.locator('#sc-bug-report-status')).toContainText('Image copied');
+    await page.bringToFront();
+    const types = await page.evaluate(async () =>
+      (await navigator.clipboard.read()).flatMap((item) => [...item.types])
+    );
+    expect(types).toContain('image/png');
+  });
+
+  test('sem acesso à área de transferência, a imagem é baixada', async ({ page, context }) => {
+    await stubGitHub(context);
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: undefined });
+    });
+    await page.goto('/?lang=en');
+    await page.locator('#sc-bug-report-open').click();
+    await page.locator('#sc-bug-report-title').fill('With image');
+    await page.locator('#sc-bug-report-file').setInputFiles(fixturePng);
+    await expect(page.locator('#sc-bug-report-preview-wrap')).toBeVisible();
+    await expect(page.locator('#sc-bug-report-submit')).toBeEnabled();
+    const download = page.waitForEvent('download');
+    await page.locator('#sc-bug-report-submit').click();
+    expect((await download).suggestedFilename()).toBe('sacred-chants-report.png');
+    await expect(page.locator('#sc-bug-report-status')).toContainText('Image downloaded');
+  });
+
+  test('descrição longa é encurtada para caber no endereço, com aviso', async ({ page, context }) => {
+    await stubGitHub(context);
+    await page.goto('/?lang=hi#' + 'x'.repeat(8000));
+    await page.locator('#sc-bug-report-open').click();
+    const long = 'पाठ '.repeat(1500);
+    await page.locator('#sc-bug-report-title').fill('Long');
+    await page.locator('#sc-bug-report-description').fill(long);
+    await page.locator('#sc-bug-report-submit').click();
+    const href = await page.locator('#sc-bug-report-issue-link').getAttribute('href');
+    expect(href!.length).toBeLessThanOrEqual(7500);
+    expect(new URL(href!).searchParams.get('description')).toMatch(/\[…\]$/);
+    await expect(page.locator('#sc-bug-report-status')).toContainText('पाठ बहुत लंबा था');
+    await expect(page.locator('#sc-bug-report-description')).toHaveValue(long);
   });
 });

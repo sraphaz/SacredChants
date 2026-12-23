@@ -414,7 +414,7 @@
     var copyBtn = document.getElementById('chant-sync-export-copy');
     var downloadBtn = document.getElementById('chant-sync-export-download');
     var resetBtn = document.getElementById('chant-sync-editor-reset');
-    var prBtn = document.getElementById('chant-sync-export-pr');
+    var sendBtn = document.getElementById('chant-sync-export-send');
 
     if (copyBtn) {
       copyBtn.addEventListener('click', function () {
@@ -451,61 +451,50 @@
       });
     }
 
-    if (prBtn) {
-      prBtn.addEventListener('click', function () {
-        // Empty apiOrigin = same-origin (PUBLIC_CONTRIBUTE_API_ORIGIN unset).
-        var apiOrigin = (opts.apiOrigin || '').replace(/\/$/, '');
-        var starts = opts.getStarts().map(roundStart);
-        if (startsEqual(starts, baseline)) {
+    if (sendBtn) {
+      sendBtn.addEventListener('click', function () {
+        if (startsEqual(opts.getStarts().map(roundStart), baseline)) {
           setStatus(labels.noChanges || 'No changes to submit', true);
           return;
         }
-        prBtn.disabled = true;
-        setStatus(labels.prSubmitting || 'Opening PR…', false);
-        fetch(apiOrigin + '/api/contribute/sync', {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ slug: slug, starts: starts }),
-        })
-          .then(function (res) {
-            return res.json().then(function (data) {
-              return { ok: res.ok, status: res.status, data: data };
-            });
-          })
-          .then(function (result) {
-            prBtn.disabled = false;
-            if (result.status === 401) {
-              setStatus(
-                labels.prAuth ||
-                  'Sign in via Contribute (GitHub) to open a sync PR.',
-                true
-              );
-              return;
+        // The timings are too long for a URL: hand them over by clipboard or file.
+        var exp = buildExport(slug, baseline, opts.getStarts());
+        var copied;
+        try {
+          copied = navigator.clipboard.writeText(JSON.stringify(exp, null, 2));
+        } catch (e) {
+          copied = Promise.reject(e);
+        }
+        copied
+          .then(
+            function () {
+              setStatus(labels.sendCopied || 'JSON copied: paste it on GitHub', false);
+            },
+            function () {
+              downloadJson('sync-review-' + slug + '.json', exp);
+              setStatus(labels.sendDownloaded || 'File downloaded: attach it on GitHub', false);
             }
-            if (!result.ok) {
-              setStatus(
-                (result.data && (result.data.error || result.data.details)) ||
-                  labels.prFailed ||
-                  'PR failed',
-                true
-              );
-              return;
+          )
+          .then(function () {
+            var url =
+              opts.issueUrl +
+              '&title=' + encodeURIComponent('[Sync] ' + slug) +
+              '&slug=' + encodeURIComponent(slug);
+            // The link stays visible in case the browser blocks the new tab.
+            var statusEl = document.getElementById('chant-sync-editor-status');
+            if (statusEl) {
+              var link = document.createElement('a');
+              link.id = 'chant-sync-issue-link';
+              link.href = url;
+              link.target = '_blank';
+              link.rel = 'noopener noreferrer';
+              link.textContent = labels.openLink || 'Open on GitHub';
+              statusEl.append(' ', link);
             }
-            var url = result.data && result.data.prUrl;
-            setStatus(
-              (labels.prOk || 'PR created') + (url ? ': ' + url : ''),
-              false
-            );
-            if (url) {
-              try {
-                window.open(url, '_blank', 'noopener');
-              } catch (e) {}
-            }
-          })
-          .catch(function () {
-            prBtn.disabled = false;
-            setStatus(labels.prFailed || 'PR failed', true);
+            // The open menu would cover the link; focus keeps the dial revealed.
+            setMenuOpen(false);
+            if (pad) pad.focus();
+            window.open(url, '_blank', 'noopener');
           });
       });
     }

@@ -4,6 +4,8 @@ Thank you for considering contributing. This document explains how to add new ch
 
 ## Adding a new chant
 
+**No code:** fill in the [new chant form](https://github.com/sraphaz/SacredChants/issues/new?template=new-chant.yml) and a maintainer prepares the page. To do it yourself with a pull request, follow the steps below.
+
 For the full agent-oriented pipeline (JSON, locales, MP3, SRT timestamps, whisper repair), see **`AGENTS.md`** and **`.cursor/skills/chant-ingestion/SKILL.md`**.
 
 ### 1. Create a JSON file
