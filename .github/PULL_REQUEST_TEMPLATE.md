@@ -32,7 +32,7 @@
 
 - [ ] Build passes: `npm run build`
 - [ ] New chant: preview the chant page and check title, tradition, verses, and (if any) audio
-- [ ] Other changes: describe steps to test (e.g. "Go to /contribute, submit form, confirm PR is created")
+- [ ] Other changes: describe steps to test (e.g. "Open /contribute and follow the form link")
 
 ## Checklist
 
@@ -43,4 +43,4 @@
 
 ## Optional
 
-- [ ] Screenshot or preview link (e.g. Vercel deploy) for UI changes
+- [ ] Screenshot for UI changes

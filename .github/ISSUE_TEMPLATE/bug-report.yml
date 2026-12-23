@@ -1,0 +1,17 @@
+name: Bug report / Reportar um problema
+description: Something on the site is not working. Algo no site não funciona.
+title: "[Bug] "
+labels: ["bug", "agent-queue"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What went wrong? / O que correu mal?
+      description: You can paste or drop a screenshot here. / Pode colar ou arrastar uma imagem aqui.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment / Ambiente
+      description: Filled in when you start from the site. / Preenchido quando o relato começa pelo site.

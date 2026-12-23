@@ -12,16 +12,15 @@ Sacred Chants is an open-source contemplative web portal that hosts sacred chant
 - **Audio & lyric sync** — Optional audio player per chant; verses can have `startTime` for sync with playback and click-to-seek.
 - **Knowledge section** — Articles on Nada Yoga, elements & sound, vibration & mind, balance & healing, sound & humanity, sound attributes, and references (`/knowledge/`).
 - **Accessible** — Semantic HTML, readable typography, contemplative layout; UI in English and Portuguese.
-- **Contribution-friendly** — Add chants by opening a PR with a JSON file, or use the **no-code flow**: sign in with GitHub on the contribution app, fill the form, and submit; a pull request is created for you.
+- **Contribution-friendly** — Add chants by opening a PR with a JSON file, or fill in the **new chant form** on GitHub, no code needed.
 
 ## Where it runs
 
 | Site | URL | Role |
 |------|-----|------|
 | **Main site** | [sacredchants.org](https://sacredchants.org) | GitHub Pages — static content (chants, knowledge, traditions). |
-| **Contribution app** | [app.sacredchants.org](https://app.sacredchants.org) | Vercel — login, contribute form, dashboard, serverless API. |
 
-The main site links to the contribution app for “Contribute”; both share the same content once PRs are merged.
+There is no server: contributions, problem reports and lyric sync fixes go through [GitHub issue forms](.github/ISSUE_TEMPLATE).
 
 ## Tech stack
 
@@ -29,7 +28,6 @@ The main site links to the contribution app for “Contribute”; both share the
 - [TypeScript](https://www.typescriptlang.org/)
 - [TailwindCSS](https://tailwindcss.com/)
 - [Content Collections](https://docs.astro.build/en/guides/content-collections/) + [Zod](https://zod.dev) schema validation
-- **Contribution API** — Vercel serverless functions (Node), GitHub OAuth (jose), Octokit for PRs
 
 ## Getting started
 
@@ -54,15 +52,14 @@ src/
   pages/             # Astro pages (chants, contribute, knowledge, settings)
   styles/
   i18n/              # UI strings (en, pt)
-api/                 # Vercel serverless: auth, contribute/submit, contribute/list, me, logout
 public/
-scripts/             # E2E preview, vercel env, generate-chant, setup-github-secrets-vercel, etc.
+scripts/             # E2E preview, generate-chant, etc.
 ```
 
 ## Adding a chant
 
 **Option A — No-code (recommended for most contributors)**  
-Use the [contribution app](https://app.sacredchants.org/contribute/): sign in with GitHub, open “New contribution”, fill the form, and submit. A pull request is created automatically.
+Fill in the [new chant form](https://github.com/sraphaz/SacredChants/issues/new?template=new-chant.yml) on GitHub. Maintainers turn it into a page.
 
 **Option B — Pull request**  
 1. Create a new file in `src/content/chants/`, e.g. `my-chant.json`.  
@@ -83,9 +80,6 @@ Use the [contribution app](https://app.sacredchants.org/contribute/): sign in wi
 | `npm run test:e2e:ui` | E2E with Playwright UI |
 | `npm run test:e2e:docker` | E2E in Docker (recommended: isolated, no host browsers) |
 | `npm run chant:new` | Generate a new chant JSON from a script |
-| `npm run deploy:vercel` | Deploy to Vercel (production); requires `vercel link` and env (see [docs](docs/DEPLOY-VERCEL-APP.md)) |
-
-Vercel-related: `vercel:link`, `vercel:env`, `vercel:domain` — see [Deploy (Vercel)](docs/DEPLOY-VERCEL-APP.md).
 
 ## E2E (Playwright)
 
@@ -103,12 +97,10 @@ Local alternative: `npm run test:e2e` (first run can take ~2 min). Or in another
 | Doc | Description |
 |-----|-------------|
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to add chants (schema, verses, audio), commit format, PR process. |
-| [docs/DEPLOY-VERCEL-APP.md](docs/DEPLOY-VERCEL-APP.md) | Deploy the contribution app to Vercel (env, domain, GitHub secrets, CI). |
-| [docs/CONTRIBUTION-IMPLEMENTATION-NOTES.md](docs/CONTRIBUTION-IMPLEMENTATION-NOTES.md) | Implementation notes for the no-code contribution flow and API. |
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). We use GitHub Issues and Pull Requests with templates; CI runs build, lint, and E2E on every push and PR; optional Vercel deploy on `main` when secrets are configured.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). We use GitHub Issues and Pull Requests with templates; CI runs build, lint, and E2E on every push and PR.
 
 **First push (repo created with `gh repo create`):** If push fails due to workflow scope, run `gh auth refresh -s workflow -h github.com`, complete the browser flow, then `git push -u origin main`.
 

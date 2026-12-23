@@ -1,12 +1,13 @@
 ---
 /**
- * Global visual bug reporter: write the report first; GitHub login only when sending.
+ * Global visual bug reporter: write the report here, finish it in the GitHub issue form.
  */
 import { ui, SUPPORTED_LOCALES } from '../i18n/strings';
 import { getBasePath } from '../utils/base';
+import { newIssueUrl } from '../utils/github';
 
 const basePath = getBasePath();
-const apiOrigin = (import.meta.env.PUBLIC_CONTRIBUTE_API_ORIGIN as string) ?? '';
+const issueUrl = newIssueUrl('bug-report.yml');
 const tEn = ui.en.report;
 const tPt = ui.pt.report;
 const tEs = ui.es.report;
@@ -102,18 +103,11 @@ const labelsByLocale = {
         <img id="sc-bug-report-preview" alt="" />
       </figure>
 
-      <div id="sc-bug-report-auth" class="sc-bug-report-auth" hidden>
-        <p class="sc-bug-report-auth__text">
-          {SUPPORTED_LOCALES.map((loc) => (
-            <span class={`locale-${loc}`}>{labelsByLocale[loc].needLogin}</span>
-          ))}
-        </p>
-        <a id="sc-bug-report-signin" class="sc-bug-report-auth__btn" href="#">
-          {SUPPORTED_LOCALES.map((loc) => (
-            <span class={`locale-${loc}`}>{labelsByLocale[loc].signIn}</span>
-          ))}
-        </a>
-      </div>
+      <p class="sc-bug-report-hint">
+        {SUPPORTED_LOCALES.map((loc) => (
+          <span class={`locale-${loc}`}>{labelsByLocale[loc].finishOnGitHub}</span>
+        ))}
+      </p>
 
       <p id="sc-bug-report-status" class="sc-bug-report-status" role="status" aria-live="polite"></p>
 
@@ -158,7 +152,7 @@ const labelsByLocale = {
   id="sc-bug-report-i18n"
   set:html={JSON.stringify(labelsByLocale)}
 />
-<script is:inline define:vars={{ apiOrigin, basePath }}>
-  window.__SC_BUG_REPORT__ = { apiOrigin: apiOrigin || '', basePath: basePath || '/' };
+<script is:inline define:vars={{ issueUrl, basePath }}>
+  window.__SC_BUG_REPORT__ = { issueUrl: issueUrl, basePath: basePath || '/' };
 </script>
 <script is:inline src={`${basePath}scripts/bug-report.js`}></script>

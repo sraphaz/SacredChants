@@ -27,7 +27,7 @@ jobs:
           steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
           (
             steps.metadata.outputs.update-type == 'version-update:semver-major' &&
-            contains(fromJSON('["vercel","semantic-release","@semantic-release/commit-analyzer","@semantic-release/github","@semantic-release/release-notes-generator","@types/node","typescript","cross-env","serve"]'), steps.metadata.outputs.dependency-names)
+            contains(fromJSON('["semantic-release","@semantic-release/commit-analyzer","@semantic-release/github","@semantic-release/release-notes-generator","@types/node","typescript","cross-env","serve"]'), steps.metadata.outputs.dependency-names)
           )
         run: gh pr merge --auto --squash "$PR_URL"
         env:

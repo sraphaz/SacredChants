@@ -1,81 +1,60 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Contribute (no-code)', () => {
-  test('página /contribute/ carrega e mostra login quando não autenticado', async ({ page }) => {
+const FORM_URL = 'https://github.com/sraphaz/SacredChants/issues/new?template=new-chant.yml';
+
+test.describe('Contribute', () => {
+  test('página /contribute/ leva ao formulário do GitHub e ao guia', async ({ page }) => {
     await page.goto('/contribute/');
     await expect(page).toHaveTitle(/Contribute/);
-    await expect(page.getByRole('heading', { name: /contribute/i }).first()).toBeVisible();
-    await expect(page.locator('#contribute-login-cta')).toBeVisible();
-    await expect(page.getByRole('link', { name: /sign in with github/i })).toBeVisible();
-    await expect(page.locator('#contribute-authenticated')).toBeHidden();
+    const cta = page.getByRole('link', { name: 'Open form on GitHub' });
+    await expect(cta).toBeVisible();
+    await expect(cta).toHaveAttribute('href', FORM_URL);
+    await expect(cta).toHaveAttribute('target', '_blank');
+    await page.getByRole('link', { name: /step-by-step guide/i }).click();
+    await expect(page).toHaveURL(/\/contribute\/guide\//);
   });
 
-  test('página /contribute/form/ carrega e exige login', async ({ page }) => {
-    await page.goto('/contribute/form/');
-    await expect(page).toHaveTitle(/New contribution|Contribute/i);
-    await expect(page.getByRole('heading', { name: /new contribution/i }).first()).toBeVisible();
-    await expect(page.locator('#form-login-required')).toBeVisible();
-    await expect(page.getByRole('link', { name: /sign in with github/i })).toBeVisible();
-    await expect(page.locator('#form-wizard')).toBeHidden();
+  test('textos seguem o idioma escolhido', async ({ page }) => {
+    await page.goto('/contribute/?lang=pt');
+    await expect(page.getByRole('link', { name: 'Abrir formulário no GitHub' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open form on GitHub' })).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Guia passo a passo' })).toBeVisible();
   });
 
-  test('página /contribute/dashboard/ carrega e exige login', async ({ page }) => {
-    await page.goto('/contribute/dashboard/');
-    await expect(page).toHaveTitle(/My contributions|Contribute/i);
-    await expect(page.getByRole('heading', { name: /my contributions/i }).first()).toBeVisible();
-    await expect(page.locator('#dashboard-login-required')).toBeVisible();
-    await expect(page.getByRole('link', { name: /sign in with github/i })).toBeVisible();
-    await expect(page.locator('#dashboard-list')).toBeHidden();
-  });
+  for (const old of ['form', 'dashboard']) {
+    test(`endereço antigo /contribute/${old}/ redireciona`, async ({ page }) => {
+      await page.goto(`/contribute/${old}/`);
+      await page.waitForURL(/\/contribute\/$/);
+      await expect(page.locator('#contribute-form-cta')).toBeVisible();
+    });
+  }
+});
 
-  test('form tem campos de metadata e primeiro verso quando visível', async ({ page }) => {
-    await page.goto('/contribute/form/');
-    await expect(page.locator('#form-login-required')).toBeVisible();
-    // Smoke: se no futuro o form for mostrado sem login em modo só-leitura, os campos existem
-    const slug = page.locator('#slug');
-    await expect(slug).toBeAttached();
-    await expect(page.locator('#title')).toBeAttached();
-    await expect(page.locator('#tradition')).toBeAttached();
-    await expect(page.locator('#language')).toBeAttached();
-    await expect(page.locator('#v_original')).toBeAttached();
-    await expect(page.locator('#form-wizard')).toBeAttached();
-    await expect(page.locator('#form-section-metadata')).toBeAttached();
-    await expect(page.locator('#form-section-verses')).toBeAttached();
-    await expect(page.locator('#form-section-review')).toBeAttached();
-  });
+test('editor de sincronia copia os tempos e abre o formulário de ajuste', async ({ page, context }) => {
+  await context.route('https://github.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<title>GitHub</title>' })
+  );
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/chants/hanuman-chalisa/?sync=1&edit=1&lang=en');
+  await page.waitForFunction(() => 'SacredChantsSyncEditor' in window);
+  const send = page.locator('#chant-sync-export-send');
 
-  test('link Sign in with GitHub no index aponta para API auth', async ({ page }) => {
-    await page.goto('/contribute/');
-    const link = page.getByRole('link', { name: /sign in with github/i }).first();
-    await expect(link).toBeVisible();
-    const href = await link.getAttribute('href');
-    expect(href).toBeTruthy();
-    expect(href).toMatch(/\/api\/auth\/github/);
-  });
+  await send.dispatchEvent('click');
+  await expect(page.locator('#chant-sync-editor-status')).toHaveText('No changes to submit');
 
-  test('fluxo: navegação de /contribute/ para /contribute/form/', async ({ page }) => {
-    await page.goto('/contribute/');
-    await page.goto('/contribute/form/');
-    await expect(page).toHaveTitle(/New contribution|Contribute/i);
-    await expect(page.locator('#form-wizard')).toBeAttached();
-  });
-
-  test('form page: link Sign in with GitHub aponta para auth com returnTo form', async ({ page }) => {
-    await page.goto('/contribute/form/');
-    const link = page.getByRole('link', { name: /sign in with github/i });
-    await expect(link).toBeVisible();
-    const href = await link.getAttribute('href');
-    expect(href).toBeTruthy();
-    expect(href).toMatch(/\/api\/auth\/github/);
-    expect(href).toMatch(/returnTo=.*%2Fcontribute%2Fform/);
-  });
-
-  test('form page: botão Sign in com GitHub é clicável e navega para auth', async ({ page }) => {
-    await page.goto('/contribute/form/');
-    const signInLink = page.getByRole('link', { name: /sign in with github/i });
-    await expect(signInLink).toBeVisible();
-    await expect(signInLink).toBeEnabled();
-    await signInLink.click();
-    await page.waitForURL(/\/(api\/auth\/github|github\.com)/, { timeout: 15_000 });
-  });
+  await page.evaluate(() =>
+    (window as unknown as { SacredChantsSyncEditor: { nudge: (d: number) => void } }).SacredChantsSyncEditor.nudge(0.5)
+  );
+  const popupPromise = context.waitForEvent('page');
+  await page.locator('#chant-sync-editor-pad').focus();
+  await send.dispatchEvent('click');
+  const popup = await popupPromise;
+  await popup.waitForURL(/github\.com/);
+  const url = new URL(popup.url());
+  expect(url.searchParams.get('template')).toBe('sync-fix.yml');
+  expect(url.searchParams.get('slug')).toBe('hanuman-chalisa');
+  await page.bringToFront();
+  const exported = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+  expect(exported.slug).toBe('hanuman-chalisa');
+  expect(exported.diffs.length).toBeGreaterThan(0);
 });

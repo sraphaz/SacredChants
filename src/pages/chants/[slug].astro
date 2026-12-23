@@ -11,6 +11,7 @@ import { getEntry, getCollection } from 'astro:content';
 import { ui, getLocaleFromUrl, SUPPORTED_LOCALES, type Locale } from '../../i18n/strings';
 import { getBandcampArtUrl } from '../../utils/bandcamp';
 import { getBasePath } from '../../utils/base';
+import { newIssueUrl } from '../../utils/github';
 import { buildCanonicalPageUrl } from '../../utils/offline-page-url';
 import {
   getAudioUrl,
@@ -57,7 +58,7 @@ const pageUrlForOffline = buildCanonicalPageUrl(
 );
 /** Path-only so local preview/dev play the local MP3, not production. */
 const audioUrlForPlayer = getAudioUrl(chant, BASE_PATH);
-const apiOrigin = (import.meta.env.PUBLIC_CONTRIBUTE_API_ORIGIN as string) ?? '';
+const syncIssueUrl = newIssueUrl('sync-fix.yml');
 
 const bandcampArtImage =
   chant.bandcampArtImage ??
@@ -113,18 +114,15 @@ function syncEditorLabels(t: (typeof ui)[Locale]) {
     copyJson: t.chant.syncEditCopyJson,
     downloadJson: t.chant.syncEditDownloadJson,
     reset: t.chant.syncEditReset,
-    openPr: t.chant.syncEditOpenPr,
+    send: t.chant.syncEditSend,
+    sendCopied: t.chant.syncEditSendCopied,
+    sendDownloaded: t.chant.syncEditSendDownloaded,
     copied: t.chant.syncEditCopied,
     copyFailed: t.chant.syncEditCopyFailed,
     downloaded: t.chant.syncEditDownloaded,
     resetDone: t.chant.syncEditResetDone,
     nudged: t.chant.syncEditNudged,
     noChanges: t.chant.syncEditNoChanges,
-    prSubmitting: t.chant.syncEditPrSubmitting,
-    prOk: t.chant.syncEditPrOk,
-    prFailed: t.chant.syncEditPrFailed,
-    prAuth: t.chant.syncEditPrAuth,
-    prUnavailable: t.chant.syncEditPrUnavailable,
     hotkeys: t.chant.syncEditHotkeys,
   };
 }
@@ -327,7 +325,6 @@ const syncEditorLabelsByLocale = {
     <ChantSyncEditor
       slug={chant.slug}
       labelsByLocale={syncEditorLabelsByLocale}
-      apiOrigin={apiOrigin}
     />
   )}
   {showTranslationFallback && (
@@ -427,7 +424,7 @@ const syncEditorLabelsByLocale = {
     <script is:inline define:vars={{
       syncLocalesJson: JSON.stringify([...SUPPORTED_LOCALES]),
       chantSlug: chant.slug,
-      apiOrigin,
+      syncIssueUrl,
       editorLabelsJson: JSON.stringify(syncEditorLabelsByLocale),
     }}>
       (function() {
@@ -612,7 +609,7 @@ const syncEditorLabelsByLocale = {
           window.SacredChantsSyncEditorInit({
             slug: chantSlug,
             baselineStarts: baselineStarts,
-            apiOrigin: apiOrigin || '',
+            issueUrl: syncIssueUrl,
             labels: labels,
             getStarts: function() {
               return syncLines.map(function(l) { return Number(l.start); });

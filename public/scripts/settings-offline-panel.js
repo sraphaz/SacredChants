@@ -13,8 +13,8 @@ function pathForOfflineSlug(slug) {
   if (slug === '__settings__') return 'settings/';
   if (slug === '__contribute-index__') return 'contribute/';
   if (slug === '__contribute-guide__') return 'contribute/guide/';
-  if (slug === '__contribute-form__') return 'contribute/form/';
-  if (slug === '__contribute-dashboard__') return 'contribute/dashboard/';
+  if (slug === '__contribute-form__') return 'contribute/';
+  if (slug === '__contribute-dashboard__') return 'contribute/';
   const knowledgeArticle = /^__knowledge-(.+)__$/.exec(slug);
   if (knowledgeArticle) return `knowledge/${knowledgeArticle[1]}/`;
   return `chants/${slug}/`;

@@ -8,8 +8,6 @@ dist/
 .env
 .env.*
 !.env.example
-!.env.vercel.example
-!.env.local.example
 
 # IDE
 .astro/
@@ -25,8 +23,6 @@ blob-report/
 # lock (optional; uncomment if you want to ignore)
 # package-lock.json
 # pnpm-lock.yaml
-
-.vercel
 
 # ARAH Harness runtime telemetry / audit (not committed)
 .cursor/arah-live/

@@ -16,10 +16,10 @@ Agents propose; humans merge. Prefer PR-based delivery.
 
 Flow contract:
 
-1. User can fill title/description/image **before** GitHub login.
-2. Upload/crop must **not** POST `/api/contribute/report`.
-3. Submit without session → show login; keep draft; OAuth `returnTo` includes `report=1` and `returnOrigin` is the **same browser origin** (never bounce to a different “Contribute app” host by mistake).
-4. After OAuth, reopen dialog from `sessionStorage` draft and optionally auto-submit.
+1. The report is written on the site; no login and no server of our own.
+2. Upload/crop must **not** open GitHub.
+3. Sending opens the `bug-report.yml` issue form pre-filled (title, description, environment) in a new tab. The draft stays in the dialog.
+4. A URL cannot carry an image: it is copied to the clipboard, or downloaded when the browser refuses.
 
 Automated proof:
 

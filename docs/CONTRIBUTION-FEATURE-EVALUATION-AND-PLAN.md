@@ -1,5 +1,7 @@
 # Avaliação e Plano — Funcionalidade de Contribuição (No-Code) e Publicação
 
+> **Histórico (dez/2026):** o formulário no site e a API na Vercel foram removidos. As contribuições passam agora pelos formulários de issue do GitHub (`.github/ISSUE_TEMPLATE/`).
+
 **Objetivo:** Permitir que qualquer pessoa, sem conhecimentos de programação, contribua com cânticos através de uma interface web; associar contribuições a utilizadores (com login simples); e definir o fluxo desde a submissão até à publicação no site (revisão, aprovação, integração no repositório e deploy).
 
 **Escopo deste documento:** Apenas avaliação e plano de implementação. Nenhuma implementação é feita nesta fase.
