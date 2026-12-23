@@ -522,6 +522,7 @@
             messages.push(t('imageDownloaded'));
           }
         );
+    blockAccidentalSubmit(1500);
     imageReady.then(function () {
       showOpened(issue.url, messages);
       window.open(issue.url, '_blank', 'noopener');

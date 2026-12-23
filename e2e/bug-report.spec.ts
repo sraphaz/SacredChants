@@ -143,6 +143,17 @@ test.describe('Visual bug reporter', () => {
     await expect(page.locator('#sc-bug-report-issue-link')).toHaveAttribute('href', url.href);
   });
 
+  test('clique duplo no envio abre uma só aba', async ({ page, context }) => {
+    await stubGitHub(context);
+    await page.goto('/?lang=en');
+    await page.locator('#sc-bug-report-open').click();
+    await page.locator('#sc-bug-report-title').fill('Twice');
+    await page.locator('#sc-bug-report-submit').dblclick();
+    await expect(page.locator('#sc-bug-report-issue-link')).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(context.pages()).toHaveLength(2);
+  });
+
   test('imagem é copiada para colar no GitHub', async ({ page, context }) => {
     await stubGitHub(context);
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);

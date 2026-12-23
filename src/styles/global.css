@@ -1483,6 +1483,11 @@ body.sc-drawer-open {
   white-space: normal;
   pointer-events: none;
 }
+.chant-sync-rail__status a {
+  color: var(--sc-text);
+  text-decoration: underline;
+  pointer-events: auto;
+}
 .chant-sync-rail__status[data-error='true'] {
   color: #9a3412;
 }

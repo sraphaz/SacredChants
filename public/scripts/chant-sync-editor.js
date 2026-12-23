@@ -476,13 +476,22 @@
             }
           )
           .then(function () {
-            window.open(
+            var url =
               opts.issueUrl +
-                '&title=' + encodeURIComponent('[Sync] ' + slug) +
-                '&slug=' + encodeURIComponent(slug),
-              '_blank',
-              'noopener'
-            );
+              '&title=' + encodeURIComponent('[Sync] ' + slug) +
+              '&slug=' + encodeURIComponent(slug);
+            // The link stays visible in case the browser blocks the new tab.
+            var statusEl = document.getElementById('chant-sync-editor-status');
+            if (statusEl) {
+              var link = document.createElement('a');
+              link.id = 'chant-sync-issue-link';
+              link.href = url;
+              link.target = '_blank';
+              link.rel = 'noopener noreferrer';
+              link.textContent = labels.openLink || 'Open on GitHub';
+              statusEl.append(' ', link);
+            }
+            window.open(url, '_blank', 'noopener');
           });
       });
     }

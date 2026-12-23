@@ -54,6 +54,8 @@ test('editor de sincronia copia os tempos e abre o formulário de ajuste', async
   expect(url.searchParams.get('template')).toBe('sync-fix.yml');
   expect(url.searchParams.get('slug')).toBe('hanuman-chalisa');
   await page.bringToFront();
+  await expect(page.locator('#chant-sync-issue-link')).toHaveAttribute('href', url.href);
+  await expect(page.locator('#chant-sync-issue-link')).toHaveCSS('pointer-events', 'auto');
   const exported = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
   expect(exported.slug).toBe('hanuman-chalisa');
   expect(exported.diffs.length).toBeGreaterThan(0);
